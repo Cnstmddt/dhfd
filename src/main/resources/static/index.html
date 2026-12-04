@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DraftTrainer — тренажёр драфта Dota 2</title>
+<style>
+:root{
+  --bg:#12161c; --panel:#1a2029; --panel2:#222a35; --line:#2f3947;
+  --text:#e6e9ee; --muted:#8c97a6;
+  --radiant:#6fbf73; --dire:#e0605a; --gold:#d6a94a;
+  --str:#e5593f; --agi:#5fb85f; --int:#4aa3df; --uni:#d9a441;
+  --r:6px;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+header{display:flex;align-items:center;gap:20px;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-size:18px;font-weight:700;letter-spacing:.3px}
+.logo span{color:var(--gold)}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav a{padding:6px 12px;border-radius:var(--r);color:var(--muted);text-decoration:none;white-space:nowrap}
+nav a.active,nav a:hover{background:var(--panel2);color:var(--text)}
+body.guest nav a[data-view]{display:none}
+body.guest nav a[data-view="about"]{display:inline-block}
+body.guest #patch-label{display:none}
+.user{color:var(--muted);font-size:14px;display:flex;gap:10px;align-items:center}
+.user button{padding:3px 10px;font-size:13px}
+#who{background:transparent;border-color:transparent;color:var(--muted);padding:4px 10px}
+#who.on{color:var(--gold);border-color:var(--line);background:var(--panel2)}
+#who:disabled{opacity:1;cursor:default}
+
+main{padding:16px 24px;max-width:1500px;margin:0 auto}
+section.view{display:none;flex-direction:column;gap:16px}
+section.view.on{display:flex}
+
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.status{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.status .turn{flex:1;min-width:220px}
+.status .turn b{font-size:17px}
+.status .turn small{display:block;color:var(--muted)}
+h3{font-size:15px;margin-bottom:10px}
+h3.up{color:var(--radiant)} h3.down{color:var(--dire)}
+.hint{color:var(--muted);font-size:13px;margin-bottom:10px}
+
+select,input[type=search],input[type=text],input[type=password]{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px;max-width:100%}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--gold);border-color:var(--gold);color:#16181c;font-weight:600}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:default}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+#auth-login,#auth-pass{flex:1 1 150px;min-width:0}
+#auth-box .filters .primary,#auth-box .filters button{flex:0 0 auto}
+.chip,.rchip{padding:5px 12px;border-radius:999px;font-size:13px;background:var(--bg);border:1px solid var(--line);cursor:pointer}
+.chip.on,.rchip.on{border-color:var(--gold);color:var(--gold)}
+
+.grid-wrap.clip{max-height:248px;overflow:hidden;position:relative}
+.grid-wrap.clip::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(rgba(16,20,26,0),var(--panel));pointer-events:none}
+.c-expand{margin-top:10px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.hero{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:6px;cursor:pointer;text-align:center;font-size:12px;overflow:hidden}
+.hero:hover{border-color:var(--muted)}
+.hero img{width:100%;height:52px;object-fit:cover;border-radius:4px;display:block;background:var(--panel2)}
+.hero .n{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero.off{opacity:.35;pointer-events:none}
+.hero.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(214,169,74,.25)}
+.ava{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#10141a;flex:none}
+.ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+
+.teams2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tlist{display:flex;flex-direction:column;gap:6px}
+.slot{min-height:44px;border:1px dashed var(--line);border-radius:var(--r);display:flex;align-items:center;gap:10px;padding:6px 10px;color:var(--muted);font-size:14px;background:var(--bg)}
+.slot.filled{border-style:solid;color:var(--text);background:var(--panel2)}
+.slot.target{border-color:var(--gold);color:var(--gold)}
+.slot .pos{font-size:12px;color:var(--muted);min-width:20px}
+
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.opt{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--gold)}
+.opt b{display:block;font-size:16px;margin:6px 0 2px}
+.opt small{color:var(--muted)}
+.opt.chosen{border-color:var(--gold);box-shadow:0 0 0 2px rgba(214,169,74,.25)}
+
+.result{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.grade{font-size:34px;font-weight:800;min-width:52px;text-align:center}
+.up{color:var(--radiant)} .down{color:var(--dire)} .warn{color:var(--gold)}
+.evals{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.ev{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;font-size:14px}
+.ev.mine{border-color:var(--gold)}
+.ev .score{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:12px}
+
+.hist{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto}
+.hrow{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;font-size:13px;flex-wrap:wrap}
+.hrow .g{font-weight:700;min-width:20px}
+
+/* контрпики */
+.c-layout{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+.c-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.c-enemies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.c-enemies .slot.filled{cursor:pointer}
+.c-row{padding:10px 0;border-bottom:1px solid var(--line)}
+.c-row.risky{border-left:3px solid var(--dire);padding-left:10px}
+.c-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}
+.c-total{margin-left:auto;font-size:20px;font-weight:700}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.c-contrib{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.c-chip{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 3px;font-size:13px;font-weight:600}
+.c-chip .ava{width:24px;height:24px}
+.c-why{margin:8px 0 0 18px;color:var(--muted);font-size:13px}
+.r-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;margin:10px 0}
+.r-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:var(--r);background:var(--bg);cursor:pointer;font-size:14px}
+.r-row:hover{background:var(--panel2)}
+.r-sub{font-size:13px;color:var(--muted);margin-top:10px}
+
+/* мета */
+.meta-table{width:100%;border-collapse:collapse;font-size:14px}
+.meta-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.meta-table th{text-align:left;color:var(--muted);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.meta-table th.num{text-align:right}
+.meta-table th.sortable{cursor:pointer;user-select:none}
+.meta-table th.sortable:hover{color:var(--text)}
+.meta-table th.sortable.on{color:var(--gold)}
+.meta-table th.sortable.on::after{content:attr(data-dir);margin-left:4px;font-size:11px}
+.meta-table td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.meta-table tr:hover td{background:var(--panel2)}
+.meta-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tier{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;font-weight:800;font-size:13px;color:#10141a}
+.tier.S{background:#e0b34d}.tier.A{background:#8fce7a}.tier.B{background:#6fa9d6}.tier.C{background:#a5aebc}.tier.D{background:#d98b6a}
+.hname{display:flex;align-items:center;gap:8px}
+.pool-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#p-grid{max-height:430px;overflow:auto;padding-right:4px}
+.coverage{font-size:26px;font-weight:800}
+.hole{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+.redundant{color:var(--gold);font-size:13px}
+
+@media (max-width:1100px){
+  .c-layout,.pool-grid{grid-template-columns:1fr}
+  .teams2{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  main{padding:12px}
+  header{padding:10px 12px;gap:10px}
+  header nav a{padding:5px 8px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  .meta-table{font-size:13px}
+  .meta-table .games{display:none}
+  .meta-table td.games{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+.about-grid .box p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--text)}
+.about-grid .box ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:var(--muted)}
+.about-grid .box li{margin-bottom:6px}
+.about-grid .box code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12.5px;overflow-wrap:anywhere}
+#profile .box{margin-top:16px}
+.pf-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.pf-ava{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;color:#1b1f27;background:var(--gold);flex:0 0 auto;text-transform:uppercase}
+.pf-hero-main{flex:1;min-width:140px}
+.pf-name{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.pf-rank{color:var(--muted);font-size:14px;margin-top:2px}
+.pf-level{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px}
+.pf-level-top{display:flex;justify-content:space-between;gap:12px;font-size:14px;flex-wrap:wrap}
+.pf-level-top b{color:var(--gold);font-size:16px}
+.pf-bar{height:12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:10px 0 8px}
+.pf-bar span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--gold),#e8c877);transition:width .35s ease}
+.pf-level-hint{font-size:13px;color:var(--muted)}
+.pf-head-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pf-head-row h3{margin-bottom:8px}
+.hrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){
+  .pf-ava{width:52px;height:52px;font-size:21px}
+  .pf-name{font-size:17px}
+  .pf-hero,.pf-level{padding:14px 16px}
+}
+@media (max-width:640px){
+  .about-grid{grid-template-columns:1fr}
+  .about-grid .box ul{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Draft<span>Trainer</span></div>
+  <nav>
+    <a href="#" class="active" data-view="trainer">Тренажёр</a>
+    <a href="#" data-view="counter">Контрпики</a>
+    <a href="#" data-view="meta">Мета</a>
+    <a href="#" data-view="heroes">Герои</a>
+    <a href="#" data-view="about">О программе</a>
+  </nav>
+  <div class="user"><span id="patch-label">патч —</span><button id="who" class="ghost" disabled>гость</button><button id="logout" class="ghost" hidden>Выйти</button></div>
+</header>
+
+<main>
+
+<!-- ===== ТРЕНАЖЁР ===== -->
+<section class="view on" id="trainer">
+
+  <div class="box" id="auth-box" hidden>
+    <h3>Вход в тренажёр</h3>
+    <p class="hint">Аккаунт хранится в базе данных проекта. Прогресс, калибровка и история драфтов сохраняются автоматически.</p>
+    <div class="filters" style="margin-bottom:0">
+      <input type="text" id="auth-login" placeholder="Логин" autocomplete="username">
+      <input type="password" id="auth-pass" placeholder="Пароль" autocomplete="current-password">
+      <button class="primary" id="btn-login">Войти</button>
+      <button id="btn-register">Зарегистрироваться</button>
+    </div>
+    <p class="hint" id="auth-msg" style="margin:10px 0 0"></p>
+  </div>
+
+  <div id="trainer-app" hidden>
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <div class="status">
+        <div class="turn">
+          <b id="tr-title">Тренажёр драфта</b>
+          <small id="tr-sub">Выбирайте лучший пик или бан из четырёх вариантов</small>
+        </div>
+        <button class="primary" id="btn-pick">Новая задача: пик</button>
+        <button id="btn-ban">Новая задача: бан</button>
+      </div>
+
+      <div id="tr-scenario" hidden>
+        <div class="teams2">
+          <div class="box">
+            <h3 class="up">Ваша команда</h3>
+            <div class="tlist" id="tr-ally"></div>
+          </div>
+          <div class="box">
+            <h3 class="down">Противник</h3>
+            <div class="tlist" id="tr-enemy"></div>
+          </div>
+        </div>
+        <div class="box" style="margin-top:16px">
+          <h3 id="tr-options-title">Выберите героя</h3>
+          <p class="hint" id="tr-options-hint">Оценка учитывает контрпики с весом линии, средний матчап героя и его винрейт в текущем патче.</p>
+          <div class="options" id="tr-options"></div>
+        </div>
+        <div class="box" id="tr-result" hidden style="margin-top:16px"></div>
+      </div>
+
+      <div class="box">
+        <h3>Управление аккаунтом</h3>
+        <p class="hint">Уровень, очки, точность, лучшая серия, ранг и история драфтов переехали в личный кабинет — нажмите на свой логин справа сверху.</p>
+        <div class="filters" style="margin:12px 0 0">
+          <button class="ghost" id="btn-recalibrate">Пересдать калибровку</button>
+          <button class="ghost" id="btn-reset">Сбросить прогресс</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== КОНТРПИКИ ===== -->
+<section class="view" id="counter">
+  <div class="status">
+    <div class="turn">
+      <b>Анализатор контрпиков</b>
+      <small>Добавьте от 1 до 5 вражеских героев и выберите позицию</small>
+    </div>
+    <select id="c-pos" aria-label="Позиция">
+      <option value="">Любая позиция</option>
+      <option value="1">Позиция 1</option><option value="2">Позиция 2</option>
+      <option value="3">Позиция 3</option><option value="4">Позиция 4</option>
+      <option value="5">Позиция 5</option>
+    </select>
+    <button id="c-clear">Очистить</button>
+  </div>
+  <div class="c-layout">
+    <div class="c-main">
+      <div class="box">
+        <h3 class="down">Вражеские герои (<span id="c-count">0</span>/5)</h3>
+        <div class="c-enemies" id="c-enemies"></div>
+        <div class="filters" style="margin:12px 0 8px"><input type="search" id="c-search" placeholder="Поиск героя"></div>
+        <div class="grid-wrap clip" id="c-grid-wrap">
+          <div class="grid" id="c-grid"></div>
+        </div>
+        <button class="ghost c-expand" id="c-expand" aria-expanded="false" aria-controls="c-grid-wrap" onclick="toggleAllHeroes()">Развернуть всех героев</button>
+      </div>
+      <div class="box">
+        <h3>Лучшие ответы</h3>
+        <p class="hint">Справа — суммарный эффект в п.п. винрейта. Круглые метки показывают вклад против каждого врага.</p>
+        <div id="c-results"><p class="hint">Добавьте хотя бы одного врага.</p></div>
+      </div>
+    </div>
+    <aside class="box">
+      <h3>Справочник героев</h3>
+      <input type="search" id="r-search" placeholder="Поиск героя" style="width:100%">
+      <div class="filters" style="margin:8px 0 0" id="r-roles">
+        <button class="rchip on" data-r="">Все</button><button class="rchip" data-r="Керри">Керри</button>
+        <button class="rchip" data-r="Мид">Мид</button><button class="rchip" data-r="Оффлейн">Оффлейн</button>
+        <button class="rchip" data-r="Саппорт">Саппорт</button>
+      </div>
+      <div class="r-list" id="r-list"></div>
+      <div id="r-card"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== МЕТА ===== -->
+<section class="view" id="meta">
+  <div class="status">
+    <div class="turn">
+      <b>Анализ меты</b>
+      <small id="meta-sub">Винрейт и пикрейт из OpenDota по ранговым брекетам</small>
+    </div>
+    <select id="m-pos" aria-label="Позиция">
+      <option value="">Любая позиция</option>
+      <option value="1">Позиция 1</option><option value="2">Позиция 2</option>
+      <option value="3">Позиция 3</option><option value="4">Позиция 4</option>
+      <option value="5">Позиция 5</option>
+    </select>
+  </div>
+
+  <div class="box">
+    <h3>Тир-лист</h3>
+    <p class="hint" id="m-hint">Загрузка…</p>
+    <div class="meta-wrap"><table class="meta-table" id="m-table">
+      <thead><tr>
+        <th class="sortable num" data-sort="rank" aria-sort="none">#</th>
+        <th class="sortable" data-sort="hero" aria-sort="ascending">Герой</th>
+        <th class="sortable" data-sort="tier" aria-sort="none">Тир</th>
+        <th class="sortable num" data-sort="winrate" aria-sort="none">Винрейт</th>
+        <th class="sortable num" data-sort="pickrate" aria-sort="none">Пикрейт</th>
+        <th class="sortable num games" data-sort="games" aria-sort="none">Игр</th>
+      </tr></thead>
+      <tbody id="m-rows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="box">
+    <h3>Анализ пула героев</h3>
+    <p class="hint">Выберите от 1 до 5 героев, которых играете: покажем среднее покрытие пула, против кого он слаб и кого добавить. Больше героев в пуле — не значит лучше: покрытие считается как среднее по пулу.</p>
+    <div class="filters"><input type="search" id="p-search" placeholder="Поиск героя"></div>
+    <div class="grid" id="p-grid"></div>
+    <div class="filters" style="margin:12px 0 0">
+      <button class="primary" id="p-run">Проанализировать пул</button>
+      <button class="ghost" id="p-clear">Очистить выбор</button>
+      <span class="hint" id="p-count" style="margin:0"></span>
+    </div>
+  </div>
+
+  <div class="pool-grid">
+    <div class="box">
+      <h3>Покрытие пула</h3>
+      <div id="p-summary"><p class="hint">Выберите героев и нажмите «Проанализировать пул».</p></div>
+    </div>
+    <div class="box">
+      <h3>Кого добавить</h3>
+      <div id="p-recs"><p class="hint">Здесь появятся рекомендации.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ГЕРОИ ===== -->
+<section class="view" id="heroes">
+  <div class="status">
+    <div class="turn">
+      <b>Справочник героев</b>
+      <small id="h-count">—</small>
+    </div>
+    <input type="search" id="h-search" placeholder="Поиск героя">
+  </div>
+  <div class="box">
+    <div class="filters" id="h-attrs">
+      <button class="chip on" data-a="">Все</button>
+      <button class="chip" data-a="str">Сила</button>
+      <button class="chip" data-a="agi">Ловкость</button>
+      <button class="chip" data-a="int">Интеллект</button>
+      <button class="chip" data-a="uni">Универсальные</button>
+    </div>
+    <div class="grid" id="h-grid"></div>
+  </div>
+  <div class="box" id="h-card" hidden></div>
+</section>
+
+<!-- ===== ЛИЧНЫЙ КАБИНЕТ ===== -->
+<section class="view" id="profile">
+  <div class="pf-hero">
+    <div class="pf-ava" id="pf-ava">?</div>
+    <div class="pf-hero-main">
+      <div class="pf-name" id="pf-title">Личный кабинет</div>
+      <div class="pf-rank" id="pf-rank">—</div>
+    </div>
+    <button id="pf-back" class="ghost">В тренер</button>
+  </div>
+
+  <div class="pf-level">
+    <div class="pf-level-top">
+      <span>Уровень <b id="pf-level">1</b></span>
+      <span id="pf-xp-text">0 / 500 опыта</span>
+    </div>
+    <div class="pf-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pf-bar">
+      <span id="pf-bar-fill"></span>
+    </div>
+    <div class="pf-level-hint" id="pf-xp-hint">До следующего уровня — 500 опыта</div>
+  </div>
+
+  <div class="statgrid" id="pf-stats"></div>
+
+  <div class="box">
+    <div class="pf-head-row">
+      <h3>История драфтов</h3>
+      <span class="hint" id="pf-history-hint" style="margin:0">Пока нет сыгранных драфтов.</span>
+    </div>
+    <div class="hist" id="pf-history"></div>
+    <div class="filters" style="margin:14px 0 0">
+      <button class="ghost" id="pf-recalibrate">Пересдать калибровку</button>
+      <button class="ghost" id="pf-reset">Сбросить прогресс</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== О ПРОГРАММЕ ===== -->
+<section class="view" id="about">
+  <div class="status">
+    <div class="turn">
+      <b>О программе</b>
+      <small>Что делает каждый раздел, откуда данные и как этим пользоваться</small>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Что это</h3>
+    <p>DraftTrainer помогает готовиться к драфту в Dota 2: тренирует выбор пика и бана, подсказывает контрпики
+      и показывает мету. Расчёты идут по реальной статистике матчей OpenDota, которая хранится на вашем
+      компьютере в базе <code>data/dota.db</code>.</p>
+  </div>
+
+  <div class="about-grid">
+    <div class="box">
+      <h3>Как начать</h3>
+      <ul>
+        <li>Зарегистрируйтесь или войдите справа сверху — до входа разделы закрыты.</li>
+        <li>Откройте «Тренажёр» и нажмите «Новая задача: пик» — из четырёх героев выберите лучший.</li>
+        <li>За верный ответ начисляются очки, а прогресс копится в личном кабинете.</li>
+      </ul>
+    </div>
+
+    <div class="box">
+      <h3>Разделы</h3>
+      <ul>
+        <li><b>Тренажёр</b> — задачи на пик и бан, оценка по матчапам и винрейту.</li>
+        <li><b>Контрпики</b> — добавьте до 5 вражеских героев, выберите позицию и получите рейтинг ответов.</li>
+        <li><b>Мета</b> — тир-лист с сортировкой по колонкам и анализ личного пула (до 5 героев).</li>
+        <li><b>Герои</b> — справочник с портретами и матчапами.</li>
+      </ul>
+    </div>
+
+    <div class="box">
+      <h3>Личный кабинет</h3>
+      <ul>
+        <li>Открывается по нажатию на свой логин справа сверху.</li>
+        <li>Уровень, очки, точность, лучшая серия, ранг и история драфтов.</li>
+        <li>Там же можно пересдать калибровку или сбросить прогресс.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+<script>
+"use strict";
+
+const el = (id) => document.getElementById(id);
+const IMG = (key) => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${key}.png`;
+const ATTR_CLASS = { str: "var(--str)", agi: "var(--agi)", int: "var(--int)", uni: "var(--uni)" };
+const ATTR_LABEL = { str: "Сила", agi: "Ловкость", int: "Интеллект", uni: "Универсальный" };
+const fmt = (n) => (n > 0 ? "+" : "") + (Math.round(n * 10) / 10);
+const sgn = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+  return body;
+}
+const post = (path, data) =>
+  api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data ?? {}) });
+
+/* ---------- общее состояние ---------- */
+let HEROES = [];
+const byId = () => Object.fromEntries(HEROES.map((h) => [h.id, h]));
+let heroById = null;
+
+function ava(h, cls) {
+  if (!h) return `<span class="ava ${cls || ""}" style="background:var(--line)">?</span>`;
+  return `<span class="ava ${cls || ""}" style="background:${ATTR_CLASS[h.attr] || "var(--line)"}">` +
+    `<img src="${IMG(h.key)}" alt="" loading="lazy" onerror="this.remove()">` +
+    `</span>`;
+}
+
+function setView(view) {
+  // Гостю открыты только вход и «О программе»: остальные разделы требуют аккаунта.
+  const guestAllowed = view === "trainer" || view === "about";
+  if (!TR.login && !guestAllowed) view = "trainer";
+  document.querySelectorAll("nav a[data-view]").forEach((a) =>
+    a.classList.toggle("active", a.dataset.view === view));
+  document.querySelectorAll("section.view").forEach((s) =>
+    s.classList.toggle("on", s.id === view));
+  if (view === "counter") { renderCounter(); renderRef(); }
+  if (view === "meta") loadMeta();
+  if (view === "heroes") renderHeroes();
+  if (view === "profile") { if (!TR.login) setView("trainer"); else renderProfile(); }
+  location.hash = view;
+}
+document.querySelectorAll("nav a[data-view]").forEach((a) =>
+  a.addEventListener("click", (e) => { e.preventDefault(); setView(a.dataset.view); }));
+
+/* ---------- инициализация ---------- */
+async function loadHeroes() {
+  HEROES = await api("/api/heroes?q=&role=");
+  HEROES.sort((a, b) => a.name.localeCompare(b.name));
+  heroById = byId();
+  el("h-count").textContent = `${HEROES.length} героев в базе проекта`;
+}
+
+/* ================= ТРЕНАЖЁР ================= */
+const TR = { login: null, scenario: null, options: null, mode: "PICK", history: [] };
+
+function trainerAuthState() {
+  const loggedIn = !!TR.login;
+  el("auth-box").hidden = loggedIn;
+  el("trainer-app").hidden = !loggedIn;
+  document.body.classList.toggle("guest", !loggedIn);
+  const who = el("who");
+  who.textContent = loggedIn ? TR.login : "гость";
+  who.disabled = false;
+  who.classList.toggle("on", loggedIn);
+  who.title = loggedIn ? "Открыть личный кабинет" : "Войти в тренажёр";
+  el("logout").hidden = !loggedIn;
+  // Гость не должен видеть вкладки и чужие разделы — только форму входа.
+  if (!loggedIn) {
+    const keep = (location.hash || "").replace("#", "") === "about" ? "about" : "trainer";
+    document.querySelectorAll("section.view").forEach((s) =>
+      s.classList.toggle("on", s.id === keep));
+    document.querySelectorAll("nav a[data-view]").forEach((a) =>
+      a.classList.toggle("active", a.dataset.view === keep));
+    location.hash = keep;
+  }
+}
+el("who").addEventListener("click", () => setView(TR.login ? "profile" : "trainer"));
+el("pf-back").addEventListener("click", () => setView("trainer"));
+
+async function doAuth(kind) {
+  const login = el("auth-login").value.trim();
+  const password = el("auth-pass").value;
+  if (!login || !password) { el("auth-msg").textContent = "Введите логин и пароль."; return; }
+  el("auth-msg").textContent = "…";
+  try {
+    const res = await post(`/api/my-trainer/auth/${kind}`, { login, password });
+    el("auth-msg").textContent = res.message;
+    if (res.success) {
+      TR.login = res.login;
+      localStorage.setItem("dt.login", TR.login);
+      el("auth-pass").value = "";
+      trainerAuthState();
+      await refreshProfile();
+    }
+  } catch (e) {
+    el("auth-msg").textContent = e.message;
+  }
+}
+el("btn-login").addEventListener("click", () => doAuth("login"));
+el("btn-register").addEventListener("click", () => doAuth("register"));
+el("auth-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") doAuth("login"); });
+el("logout").addEventListener("click", () => {
+  TR.login = null; TR.scenario = null; TR.options = null;
+  localStorage.removeItem("dt.login");
+  trainerAuthState();
+});
+
+let PROFILE = null;
+
+async function refreshProfile() {
+  if (!TR.login) { PROFILE = null; return null; }
+  try {
+    const p = await api(`/api/my-trainer/profile/${encodeURIComponent(TR.login)}`);
+    PROFILE = p;
+    TR.history = p.draftHistory || [];
+    renderProfile();
+    return p;
+  } catch (e) {
+    PROFILE = { error: e.message };
+    renderProfile();
+    return null;
+  }
+}
+
+function renderProfile() {
+  const p = PROFILE;
+  const name = TR.login || "";
+  el("pf-title").textContent = name || "Личный кабинет";
+  el("pf-ava").textContent = (name || "?").slice(0, 1);
+  if (!p) { el("pf-stats").innerHTML = ""; return; }
+  if (p.error) {
+    el("pf-rank").textContent = "";
+    el("pf-stats").innerHTML = `<div class="stat"><b>!</b><span>${esc(p.error)}</span></div>`;
+    return;
+  }
+  el("pf-rank").textContent = `${p.dotaRank} · ${p.totalTasks} задач · точность ${p.accuracy}%`;
+
+  const pct = Math.max(0, Math.min(100, p.levelProgress ?? 0));
+  el("pf-level").textContent = p.level;
+  el("pf-xp-text").textContent = `${p.xpIntoLevel ?? 0} / ${p.xpForLevel ?? 500} опыта`;
+  el("pf-bar-fill").style.width = pct + "%";
+  el("pf-bar").setAttribute("aria-valuenow", String(pct));
+  el("pf-xp-hint").textContent = p.xpLeft > 0
+    ? `До ${p.level + 1} уровня — ${p.xpLeft} опыта (${pct}%)`
+    : "Уровень взят — играйте дальше";
+
+  el("pf-stats").innerHTML = [
+    ["Очки", p.score], ["Точность", p.accuracy + "%"],
+    ["Лучшая серия", p.bestStreak], ["Задач", p.totalTasks],
+  ].map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+
+  const hist = TR.history || [];
+  el("pf-history-hint").textContent = hist.length
+    ? `Последние ${hist.length} драфтов` : "Пока нет сыгранных драфтов.";
+  el("pf-history").innerHTML = hist.slice().reverse().map((h) => {
+    const g = h.grade || "?";
+    const cls = g === "A" ? "up" : g === "D" ? "down" : "warn";
+    const team = (arr) => (arr || []).map((s) => `${s.position}. ${esc(s.hero.name)}`).join(", ");
+    return `<div class="hrow"><span class="g ${cls}">${esc(g)}</span>
+      <b>${esc(h.mode || "")}</b><span>поз. ${h.targetPosition}</span>
+      <span>${h.earnedPoints} очк.</span><span>${esc(h.pickedHeroName || "")}</span>
+      <span style="color:var(--muted);flex:1;min-width:120px">${team(h.enemyTeam)}</span></div>`;
+  }).join("");
+}
+
+async function startDraft(mode) {
+  if (!TR.login) return;
+  TR.mode = mode;
+  el("tr-result").hidden = true;
+  try {
+    const data = await post(`/api/my-trainer/draft/start?mode=${mode}&login=${encodeURIComponent(TR.login)}`);
+    TR.scenario = data.scenario;
+    TR.options = data.options;
+    renderScenario();
+  } catch (e) {
+    el("tr-result").hidden = false;
+    el("tr-result").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+el("btn-pick").addEventListener("click", () => startDraft("PICK"));
+el("btn-ban").addEventListener("click", () => startDraft("BAN"));
+
+function slotRow(position, hero, isTarget) {
+  if (!hero) return `<div class="slot target"><span class="pos">${position}</span>ваш выбор</div>`;
+  return `<div class="slot filled ${isTarget ? "target" : ""}"><span class="pos">${position}</span>
+    ${ava(heroById[hero.id] || { key: "", attr: "uni" })}<span>${esc(hero.name)}</span></div>`;
+}
+
+function renderScenario() {
+  const s = TR.scenario;
+  el("tr-scenario").hidden = false;
+  const isBan = s.mode === "BAN";
+  el("tr-title").textContent = isBan ? "Кого забанить?" : "Кого пикнуть?";
+  el("tr-sub").textContent = isBan
+    ? `Соперник уже забанил поз. ${s.targetPosition} — выберите, кого забрать у него`
+    : `Вашей команде не хватает героя на позицию ${s.targetPosition}`;
+
+  const full = (slots, target) => {
+    const map = new Map(slots.map((x) => [x.position, x.hero]));
+    let out = "";
+    for (let p = 1; p <= 5; p++) out += slotRow(p, map.get(p), p === target);
+    return out;
+  };
+  el("tr-ally").innerHTML = full(s.allyTeam, isBan ? null : s.targetPosition);
+  el("tr-enemy").innerHTML = full(s.enemyTeam, isBan ? s.targetPosition : null);
+
+  el("tr-options-title").textContent = isBan
+    ? "Кого банить — четыре варианта"
+    : "Кого пикнуть — четыре варианта";
+  el("tr-options").innerHTML = TR.options.map((o) => `
+    <button class="opt" data-id="${o.heroId}">
+      ${ava(heroById[o.heroId] || { key: "", attr: o.attribute })}
+      <b>${esc(o.name)}</b>
+      <small>${ATTR_LABEL[o.attribute] || ""}${o.positions && o.positions.length ? " · поз. " + o.positions.join(", ") : ""}</small>
+    </button>`).join("");
+}
+
+el("tr-options").addEventListener("click", async (e) => {
+  const btn = e.target.closest(".opt");
+  if (!btn) return;
+  await submitDraft(+btn.dataset.id);
+});
+
+async function submitDraft(heroId) {
+  try {
+    const res = await post("/api/my-trainer/draft/submit", { login: TR.login, heroId });
+    document.querySelectorAll("#tr-options .opt").forEach((b) => {
+      b.classList.toggle("chosen", +b.dataset.id === heroId);
+      b.disabled = true;
+    });
+    const cls = res.grade === "A" ? "up" : res.grade === "D" ? "down" : "warn";
+    const best = res.sortedEvaluations[0];
+    el("tr-result").hidden = false;
+    el("tr-result").innerHTML = `
+      <div class="result">
+        <div class="grade ${cls}">${esc(res.grade)}</div>
+        <div>
+          <b>Ваш выбор на ${res.userRank} месте из ${res.sortedEvaluations.length}</b>
+          <div class="hint" style="margin:2px 0 0">Начислено ${res.earnedPoints} очков. Лучший ответ: ${esc(best.name)} (${fmt(best.totalScore)}).</div>
+        </div>
+      </div>
+      <div class="evals">${res.sortedEvaluations.map((ev) => `
+        <div class="ev ${ev.heroId === heroId ? "mine" : ""}">
+          ${ava(heroById[ev.heroId] || { key: "", attr: "uni" })}
+          <span>${esc(ev.name)}</span>
+          <span class="hint" style="margin:0">контры ${fmt(ev.counterScore)} · матчап ${fmt(ev.matchupScore)} · патч ${fmt(ev.patchScore)}</span>
+          <span class="score ${sgn(ev.totalScore)}">${fmt(ev.totalScore)}</span>
+        </div>`).join("")}</div>`;
+    await refreshProfile();
+  } catch (e) {
+    el("tr-result").hidden = false;
+    el("tr-result").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+
+function bindProfileActions() {
+  const recal = async () => { await post(`/api/my-trainer/profile/${encodeURIComponent(TR.login)}/recalibrate`); await refreshProfile(); };
+  const reset = async () => {
+    if (!confirm("Удалить всю историю драфтов и очки?")) return;
+    await post(`/api/my-trainer/profile/${encodeURIComponent(TR.login)}/reset`);
+    TR.scenario = null; TR.options = null;
+    el("tr-scenario").hidden = true;
+    await refreshProfile();
+  };
+  el("btn-recalibrate").addEventListener("click", recal);
+  el("btn-reset").addEventListener("click", reset);
+  el("pf-recalibrate").addEventListener("click", recal);
+  el("pf-reset").addEventListener("click", reset);
+}
+bindProfileActions();
+
+/* ================= КОНТРПИКИ ================= */
+const C = { enemies: [], pos: "", query: "", seq: 0, expanded: false };
+
+function renderEnemies() {
+  el("c-count").textContent = C.enemies.length;
+  el("c-enemies").innerHTML = C.enemies.length
+    ? C.enemies.map((id) => {
+        const h = heroById[id];
+        return `<div class="slot filled" data-id="${id}">${ava(h)}<span>${esc(h ? h.name : "?")}</span></div>`;
+      }).join("")
+    : `<p class="hint" style="margin:0">Пока никого не выбрано.</p>`;
+
+  const list = HEROES
+    .filter((h) => !C.query || h.name.toLowerCase().includes(C.query))
+    .filter((h) => !C.enemies.includes(h.id));
+  el("c-grid").innerHTML = list
+    .map((h) => `<div class="hero" data-id="${h.id}"><img src="${IMG(h.key)}" alt="" loading="lazy" onerror="this.remove()"><span class="n">${esc(h.name)}</span></div>`)
+    .join("");
+
+  const wrap = el("c-grid-wrap"), btn = el("c-expand");
+  const collapsible = list.length > 12 && !C.query;
+  wrap.classList.toggle("clip", collapsible && !C.expanded);
+  btn.hidden = !collapsible;
+  btn.textContent = C.expanded ? "Свернуть" : `Развернуть всех героев (${list.length})`;
+  btn.setAttribute("aria-expanded", String(C.expanded));
+}
+
+async function renderCounter() {
+  renderEnemies();
+  await runAnalyze();
+}
+
+let analyzeTimer = null;
+async function runAnalyze() {
+  const seq = ++C.seq;
+  if (!C.enemies.length) {
+    el("c-results").innerHTML = `<p class="hint">Добавьте хотя бы одного врага.</p>`;
+    return;
+  }
+  try {
+    const req = { enemyIds: C.enemies, position: C.pos ? +C.pos : null, limit: 10 };
+    const res = await post("/api/counters/analyze", req);
+    if (seq !== C.seq) return;
+    el("c-results").innerHTML = res.candidates.length ? res.candidates.map((c, i) => `
+      <div class="c-row ${c.risky ? "risky" : ""}">
+        <div class="c-head" data-id="${c.heroId}">
+          ${ava(heroById[c.heroId] || { key: "", attr: c.attr })}
+          <b>${i + 1}. ${esc(c.name)}</b>
+          ${c.risky ? '<span class="tag down" title="Жёстко контрит одного врага, но проигрывает другому">Рискованный</span>' : ""}
+          ${c.stable ? '<span class="tag up" title="Не проигрывает ни одному врагу">Стабильный</span>' : ""}
+          <span class="c-total ${sgn(c.total)}">${fmt(c.total)}</span>
+        </div>
+        <div class="c-contrib">${c.contributions.map((x) => {
+          const h = heroById[x.enemyId];
+          return `<span class="c-chip ${sgn(x.value)}" title="против ${esc(h ? h.name : "")}">${ava(h)}${fmt(x.value)}</span>`;
+        }).join("")}</div>
+        ${c.explanation.length ? `<ul class="c-why">${c.explanation.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      </div>`).join("")
+      : `<p class="hint">Нет героев под выбранную позицию.</p>`;
+  } catch (e) {
+    el("c-results").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+
+function toggleAllHeroes() {
+  C.expanded = !C.expanded;
+  renderEnemies();
+}
+window.toggleAllHeroes = toggleAllHeroes;
+
+el("c-grid").addEventListener("click", (e) => {
+  const h = e.target.closest(".hero");
+  if (!h) return;
+  const id = +h.dataset.id;
+  if (C.enemies.includes(id) || C.enemies.length >= 5) return;
+  C.enemies.push(id);
+  renderEnemies();
+  runAnalyze();
+});
+el("c-enemies").addEventListener("click", (e) => {
+  const s = e.target.closest(".slot[data-id]");
+  if (!s) return;
+  C.enemies = C.enemies.filter((x) => x !== +s.dataset.id);
+  renderEnemies();
+  runAnalyze();
+});
+el("c-search").addEventListener("input", (e) => { C.query = e.target.value.trim().toLowerCase(); renderEnemies(); });
+el("c-pos").addEventListener("change", (e) => { C.pos = e.target.value; runAnalyze(); });
+el("c-clear").addEventListener("click", () => { C.enemies = []; renderEnemies(); runAnalyze(); });
+
+const R = { query: "", role: "" };
+async function renderRef() {
+  try {
+    const list = await api(`/api/heroes?q=${encodeURIComponent(R.query)}&role=${encodeURIComponent(R.role)}`);
+    el("r-list").innerHTML = list.length
+      ? list.map((h) => `<div class="r-row" data-id="${h.id}">${ava(heroById[h.id] || { key: h.key, attr: h.attr })}${esc(h.name)}</div>`).join("")
+      : `<p class="hint" style="margin:0">Герои не найдены.</p>`;
+  } catch (e) {
+    el("r-list").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+
+async function showCard(id) {
+  try {
+    const c = await api(`/api/heroes/${id}/card`);
+    const rows = (a) => a.map((x) => `<div class="r-row" data-id="${x.heroId}">
+      ${ava(heroById[x.heroId])}<span style="flex:1">${esc(x.name)}</span>
+      <b class="${sgn(x.value)}">${fmt(x.value)}</b></div>`).join("");
+    el("r-card").innerHTML = `<h3 style="margin-top:12px">${esc(c.hero.name)}</h3>
+      <div class="r-sub">Лучшие контры</div><div class="r-list" style="max-height:none">${rows(c.bestCounters)}</div>
+      <div class="r-sub">Слабые матчапы</div><div class="r-list" style="max-height:none">${rows(c.weakMatchups)}</div>
+      <button onclick="addEnemy(${id})">Добавить во враги</button>`;
+  } catch (e) {
+    el("r-card").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+window.addEnemy = (id) => {
+  if (!C.enemies.includes(id) && C.enemies.length < 5) { C.enemies.push(id); }
+  setView("counter"); renderEnemies(); runAnalyze();
+};
+el("r-list").addEventListener("click", (e) => {
+  const r = e.target.closest(".r-row"); if (r) showCard(+r.dataset.id);
+});
+el("r-card").addEventListener("click", (e) => {
+  const r = e.target.closest(".r-row"); if (r) showCard(+r.dataset.id);
+});
+el("r-search").addEventListener("input", (e) => { R.query = e.target.value.trim().toLowerCase(); renderRef(); });
+el("r-roles").addEventListener("click", (e) => {
+  const b = e.target.closest(".rchip"); if (!b) return;
+  el("r-roles").querySelectorAll(".rchip").forEach((x) => x.classList.toggle("on", x === b));
+  R.role = b.dataset.r; renderRef();
+});
+
+/* ================= МЕТА ================= */
+const M = { pos: "", sort: "rank", dir: "desc", pool: new Set(), tierlist: [] };
+
+async function loadMetaSelectors() {
+  try {
+    const info = await api("/api/meta/patches");
+    el("patch-label").textContent = "патч " + info.latest;
+    el("meta-sub").textContent = `Патч ${info.latest} · винрейт и пикрейт из OpenDota`;
+  } catch (e) {
+    el("patch-label").textContent = "патч —";
+  }
+}
+
+const TIER_ORDER = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+const SORT_KEY = {
+  rank: (h) => h.winrate,
+  hero: (h) => h.name.toLowerCase(),
+  tier: (h) => TIER_ORDER[h.tier] || 0,
+  winrate: (h) => h.winrate,
+  pickrate: (h) => h.pickrate,
+  games: (h) => h.games,
+};
+
+function renderMetaRows() {
+  const key = SORT_KEY[M.sort] || SORT_KEY.winrate;
+  const dir = M.dir === "asc" ? 1 : -1;
+  const rows = M.tierlist.slice().sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x === y) return a.name.localeCompare(b.name, "ru");
+    return (x < y ? -1 : 1) * dir;
+  });
+  document.querySelectorAll("#m-table th.sortable").forEach((th) => {
+    const on = th.dataset.sort === M.sort;
+    th.classList.toggle("on", on);
+    th.setAttribute("aria-sort", on ? (M.dir === "asc" ? "ascending" : "descending") : "none");
+    th.dataset.dir = on ? (M.dir === "asc" ? "↑" : "↓") : "";
+  });
+  el("m-rows").innerHTML = rows.map((h, i) => `
+    <tr data-id="${h.heroId}" style="cursor:pointer">
+      <td class="num">${i + 1}</td>
+      <td><div class="hname">${ava(heroById[h.heroId] || { key: "", attr: h.attr })}${esc(h.name)}</div></td>
+      <td><span class="tier ${h.tier}">${h.tier}</span></td>
+      <td class="num ${h.winrate >= 50 ? "up" : "down"}">${h.winrate.toFixed(2)}%</td>
+      <td class="num">${h.pickrate.toFixed(2)}%</td>
+      <td class="num games" style="color:var(--muted)">${h.games.toLocaleString("ru-RU")}</td>
+    </tr>`).join("");
+}
+
+document.querySelectorAll("#m-table th.sortable").forEach((th) =>
+  th.addEventListener("click", () => {
+    const col = th.dataset.sort;
+    if (M.sort === col) M.dir = M.dir === "desc" ? "asc" : "desc";
+    else { M.sort = col; M.dir = "desc"; }
+    renderMetaRows();
+  }));
+
+async function loadMeta() {
+  if (!el("patch-label").textContent.startsWith("патч ")) await loadMetaSelectors();
+  el("m-hint").textContent = "Загрузка…";
+  try {
+    const q = new URLSearchParams();
+    if (M.pos) q.set("position", M.pos);
+    const data = await api(`/api/meta/tierlist?${q}`);
+    M.tierlist = data.heroes;
+    el("m-hint").textContent = data.heroes.length
+      ? `${data.heroes.length} героев · ${data.totalGames.toLocaleString("ru-RU")} матчей в выборке · нажмите на заголовок колонки для сортировки`
+      : "Нет данных под выбранные фильтры.";
+    renderMetaRows();
+  } catch (e) {
+    el("m-hint").textContent = e.message;
+    el("m-rows").innerHTML = "";
+  }
+  renderPoolGrid();
+}
+el("m-pos").addEventListener("change", (e) => { M.pos = e.target.value; loadMeta(); });
+el("m-rows").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) showHeroDialog(+tr.dataset.id);
+});
+
+function renderPoolGrid() {
+  const term = (el("p-search").value || "").toLowerCase();
+  el("p-grid").innerHTML = HEROES
+    .filter((h) => !term || h.name.toLowerCase().includes(term))
+    .map((h) => `<div class="hero ${M.pool.has(h.id) ? "sel" : ""}" data-id="${h.id}" role="button" aria-pressed="${M.pool.has(h.id)}">
+      <img src="${IMG(h.key)}" alt="" loading="lazy" onerror="this.remove()">
+      <span class="n">${esc(h.name)}</span></div>`).join("");
+  el("p-count").textContent = `выбрано: ${M.pool.size} из 5`;
+}
+
+el("p-grid").addEventListener("click", (e) => {
+  const d = e.target.closest(".hero"); if (!d) return;
+  const id = +d.dataset.id;
+  if (M.pool.has(id)) M.pool.delete(id);
+  else if (M.pool.size >= 5) { el("p-count").textContent = "в пуле максимум 5 героев"; return; }
+  else M.pool.add(id);
+  renderPoolGrid();
+});
+el("p-search").addEventListener("input", renderPoolGrid);
+el("p-clear").addEventListener("click", () => {
+  M.pool.clear(); renderPoolGrid();
+  el("p-summary").innerHTML = `<p class="hint">Выберите героев и нажмите «Проанализировать пул».</p>`;
+  el("p-recs").innerHTML = `<p class="hint">Здесь появятся рекомендации.</p>`;
+});
+
+el("p-run").addEventListener("click", async () => {
+  if (!M.pool.size) { el("p-summary").innerHTML = `<p class="down">Выберите хотя бы одного героя.</p>`; return; }
+  el("p-summary").textContent = "Считаем…";
+  try {
+    const rep = await post("/api/meta/pool", {
+      heroIds: [...M.pool], position: M.pos ? +M.pos : null,
+    });
+    el("p-summary").innerHTML = `
+      <div class="coverage ${rep.coverage >= 70 ? "up" : rep.coverage >= 40 ? "warn" : "down"}">${rep.coverage}%</div>
+      <p class="hint">среднее покрытие пула: столько врагов пул переигрывает по матчапам; само по себе число героев его не повышает</p>
+      ${rep.holes.length ? `<h3 style="margin-top:12px" class="down">Дыры (${rep.holes.length})</h3>` +
+        rep.holes.slice(0, 12).map((h) => `<div class="hole">${ava(heroById[h.enemyId])}
+          <span style="flex:1">${esc(h.enemyName)}</span><b class="down">${fmt(h.bestAdvantage)}</b></div>`).join("")
+        : '<p class="up" style="margin-top:10px">Против всех героев у пула есть ответ.</p>'}
+      ${rep.redundant.length ? `<h3 style="margin-top:12px">Дублируют друг друга</h3>
+        <p class="redundant">${rep.redundant.map(esc).join("<br>")}</p>` : ""}`;
+
+    el("p-recs").innerHTML = rep.recommendations.length
+      ? rep.recommendations.map((r) => `<div class="hole">
+          ${ava(heroById[r.heroId] || { key: "", attr: r.attr })}
+          <span style="flex:1">${esc(r.name)}</span>
+          <span class="hint" style="margin:0">закрывает ${r.fillsHoles} · винрейт ${r.winrate}%</span></div>`).join("")
+      : `<p class="hint">Добавлять нечего: пул уже покрывает все варианты.</p>`;
+  } catch (e) {
+    el("p-summary").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+});
+
+async function showHeroDialog(id) {
+  const h = heroById[id];
+  if (!h) return;
+  const row = M.tierlist.find((x) => x.heroId === id);
+  el("h-card").hidden = false;
+  el("h-card").innerHTML = `<h3>${esc(h.name)}</h3>
+    <p class="hint">${ATTR_LABEL[h.attr] || ""}${row ? ` · винрейт ${row.winrate}% · пикрейт ${row.pickrate}% · тир ${row.tier}` : ""}</p>
+    <div id="h-card-body"><p class="hint">Загрузка карточки…</p></div>`;
+  setView("heroes");
+  try {
+    const c = await api(`/api/heroes/${id}/card`);
+    const rows = (a) => a.map((x) => `<div class="r-row" data-id="${x.heroId}">
+      ${ava(heroById[x.heroId])}<span style="flex:1">${esc(x.name)}</span>
+      <b class="${sgn(x.value)}">${fmt(x.value)}</b></div>`).join("");
+    el("h-card-body").innerHTML = `
+      <div class="r-sub">Лучшие контры</div><div class="r-list" style="max-height:none">${rows(c.bestCounters)}</div>
+      <div class="r-sub">Слабые матчапы</div><div class="r-list" style="max-height:none">${rows(c.weakMatchups)}</div>`;
+  } catch (e) {
+    el("h-card-body").innerHTML = `<p class="down">${esc(e.message)}</p>`;
+  }
+}
+
+/* ================= ГЕРОИ ================= */
+const H = { query: "", attr: "" };
+function renderHeroes() {
+  const list = HEROES
+    .filter((h) => !H.query || h.name.toLowerCase().includes(H.query))
+    .filter((h) => !H.attr || h.attr === H.attr);
+  el("h-grid").innerHTML = list.map((h) => `<div class="hero" data-id="${h.id}">
+    <img src="${IMG(h.key)}" alt="" loading="lazy" onerror="this.remove()">
+    <span class="n">${esc(h.name)}</span></div>`).join("");
+  el("h-count").textContent = `${list.length} из ${HEROES.length} героев`;
+}
+el("h-search").addEventListener("input", (e) => { H.query = e.target.value.trim().toLowerCase(); renderHeroes(); });
+el("h-attrs").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  el("h-attrs").querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b));
+  H.attr = b.dataset.a; renderHeroes();
+});
+el("h-grid").addEventListener("click", (e) => {
+  const d = e.target.closest(".hero"); if (d) showHeroDialog(+d.dataset.id);
+});
+el("h-card").addEventListener("click", (e) => {
+  const r = e.target.closest(".r-row"); if (r) showHeroDialog(+r.dataset.id);
+});
+
+/* ================= СТАРТ ================= */
+(async function init() {
+  try {
+    await loadHeroes();
+  } catch (e) {
+    el("c-results").innerHTML = `<p class="down">Не удалось загрузить героев: ${esc(e.message)}</p>`;
+    return;
+  }
+  await loadMetaSelectors();
+  renderCounter();
+  renderHeroes();
+
+  const saved = localStorage.getItem("dt.login");
+  if (saved) {
+    TR.login = saved;
+    trainerAuthState();
+    await refreshProfile();
+  } else {
+    trainerAuthState();
+  }
+
+  const view = (location.hash || "").replace("#", "");
+  if (["trainer", "counter", "meta", "heroes", "about", "profile"].includes(view)) setView(view);
+})();
+</script>
+</body>
+</html>
