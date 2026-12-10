@@ -7,7 +7,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
-Создание базы данных
+ * Создаёт пустую базу целиком: если файла data/dota.db нет или в нём нет таблиц,
+ * приложение поднимает схему само, а импортеры следом заполняют её данными OpenDota.
  */
 @Component
 @Order(0)

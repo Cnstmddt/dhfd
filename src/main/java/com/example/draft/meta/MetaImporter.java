@@ -1,6 +1,5 @@
 package com.example.draft.meta;
 
-import com.example.draft.HttpSupport;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,7 +33,7 @@ public class MetaImporter implements ApplicationRunner {
 
     private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.builder().build();
-    private final HttpClient http = HttpSupport.client(Duration.ofSeconds(15));
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
 
     public MetaImporter(JdbcClient jdbc) {
         this.jdbc = jdbc;

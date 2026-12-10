@@ -21,7 +21,7 @@ public class OpenDotaDataImporter implements ApplicationRunner {
     private static final String API = "https://api.opendota.com/api";
     private final JdbcClient jdbc;
     private final JsonMapper json = JsonMapper.builder().build();
-    private final HttpClient http = com.example.draft.HttpSupport.client(Duration.ofSeconds(15));
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
 
     public OpenDotaDataImporter(JdbcClient jdbc) {
         this.jdbc = jdbc;
