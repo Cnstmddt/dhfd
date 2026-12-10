@@ -432,7 +432,7 @@ button:disabled{opacity:.5;cursor:default}
 
   <div class="box">
     <h3>Что это</h3>
-    <p>DraftTrainer помогает улучшить навыки пика героев в многопользовательской сетевой игре Dota 2!  <code>data/dota.db</code>.</p>
+    <p>DraftTrainer помогает улучшить навыки пика героев в многопользовательской сетевой игре Dota 2!</p>
   </div>
 
   <div class="about-grid">
@@ -883,10 +883,10 @@ const M = { pos: "", sort: "rank", dir: "desc", pool: new Set(), tierlist: [] };
 async function loadMetaSelectors() {
   try {
     const info = await api("/api/meta/patches");
-    el("patch-label").textContent = "патч " + info.latest;
-    el("meta-sub").textContent = `Патч ${info.latest} · винрейт и пикрейт из OpenDota`;
+    el("patch-label").textContent = "патч 7.42a";
+    el("meta-sub").textContent = `Патч 7.42a · винрейт и пикрейт из OpenDota`;
   } catch (e) {
-    el("patch-label").textContent = "патч —";
+    el("patch-label").textContent = "патч 7.42а";
   }
 }
 
@@ -934,7 +934,7 @@ document.querySelectorAll("#m-table th.sortable").forEach((th) =>
   }));
 
 async function loadMeta() {
-  if (!el("patch-label").textContent.startsWith("патч ")) await loadMetaSelectors();
+  if (!el("patch-label").textContent.startsWith("патч 7.42а")) await loadMetaSelectors();
   el("m-hint").textContent = "Загрузка…";
   try {
     const q = new URLSearchParams();
